@@ -11,6 +11,10 @@ const ALLOWED = [/^https:\/\/bar-ops-v2\.vercel\.app\//, /^https:\/\/bar-ops-ven
 const inApp = u => ALLOWED.some(r => r.test(u))
 const openOut = u => { if (/^(https?|mailto|tel):/.test(u)) shell.openExternal(u) }
 
+// Interface en français : langue de Chromium et en-tête Accept-Language des plateformes
+app.commandLine.appendSwitch('lang', 'fr-FR')
+const FR = 'fr-FR,fr;q=0.9'
+
 let win
 function create() {
   win = new BrowserWindow({
@@ -26,7 +30,7 @@ function create() {
 
 app.on('web-contents-created', (_e, wc) => {
   if (wc.getType() !== 'webview') return
-  wc.setUserAgent(CHROME_UA)
+  wc.setUserAgent(CHROME_UA); wc.session.setUserAgent(CHROME_UA, FR)
   // Liens target=_blank (Stripe, Vercel, Supabase…) : navigateur du Mac
   wc.setWindowOpenHandler(({ url }) => { openOut(url); return { action: 'deny' } })
   // Navigation hors des plateformes et de la connexion Google : navigateur du Mac
@@ -128,8 +132,28 @@ app.whenReady().then(() => {
   for (const id of ['event', 'venue', 'helm']) session.fromPartition('persist:' + id).setPermissionRequestHandler((_wc, _p, cb) => cb(false))
   const send = ch => () => win && win.webContents.send(ch)
   Menu.setApplicationMenu(Menu.buildFromTemplate([
-    { role: 'appMenu' },
-    { role: 'editMenu' },
+    { label: 'Ops HQ', submenu: [
+      { role: 'about', label: 'À propos d’Ops HQ' },
+      { type: 'separator' },
+      { role: 'services', label: 'Services' },
+      { type: 'separator' },
+      { role: 'hide', label: 'Masquer Ops HQ' },
+      { role: 'hideOthers', label: 'Masquer les autres' },
+      { role: 'unhide', label: 'Tout afficher' },
+      { type: 'separator' },
+      { role: 'quit', label: 'Quitter Ops HQ' },
+    ] },
+    { label: 'Édition', submenu: [
+      { role: 'undo', label: 'Annuler' },
+      { role: 'redo', label: 'Rétablir' },
+      { type: 'separator' },
+      { role: 'cut', label: 'Couper' },
+      { role: 'copy', label: 'Copier' },
+      { role: 'paste', label: 'Coller' },
+      { role: 'pasteAndMatchStyle', label: 'Coller et adapter le style' },
+      { role: 'delete', label: 'Supprimer' },
+      { role: 'selectAll', label: 'Tout sélectionner' },
+    ] },
     { label: 'Plateformes', submenu: [
       { label: "Vue d'ensemble", accelerator: 'Cmd+1', click: () => win.webContents.send('go', 'overview') },
       { label: 'Santé', accelerator: 'Cmd+2', click: () => win.webContents.send('go', 'health') },
@@ -147,7 +171,12 @@ app.whenReady().then(() => {
       { label: 'Simuler une démo', click: () => bg(() => win.webContents.send('fake-demo')) },
       { label: 'Simuler un problème de santé', click: () => bg(() => win.webContents.send('fake-health')) },
     ] },
-    { role: 'windowMenu' },
+    { role: 'windowMenu', label: 'Fenêtre', submenu: [
+      { role: 'minimize', label: 'Placer dans le Dock' },
+      { role: 'zoom', label: 'Réduire/agrandir' },
+      { type: 'separator' },
+      { role: 'front', label: 'Tout ramener au premier plan' },
+    ] },
   ]))
   create()
   // Test : HQ_SHOT=/chemin.png capture la fenêtre après chargement, puis quitte
