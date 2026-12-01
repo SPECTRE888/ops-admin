@@ -84,7 +84,7 @@ const render = {
     const sum = k => ok.reduce((s, o) => s + (Number(o[k]) || 0), 0)
     const watch = PLATFORMS.flatMap(p => (d[p.id]?.watch || []).map(w => ({ ...w, p: p.id })))
     badge('overview', watch.length)
-    v.innerHTML = `<h2>Vue d'ensemble</h2><p class="lead">Les trois plateformes réunies. MRR estimé au tarif actuel de chacune.</p>
+    v.innerHTML = `
       <div class="kpis">
         <div class="kpi gold"><b>${eur(sum('mrr'))}</b><span>MRR total</span></div>
         <div class="kpi"><b>${eur(sum('arr'))}</b><span>ARR total</span></div>
@@ -124,11 +124,11 @@ const render = {
     })
     badge('health', bad, true)
     if (fake) { let old = null; try { old = localStorage.getItem('hq_alerts'); localStorage.setItem('hq_alerts', '[]') } catch (_) {}; alertHealth(issues); try { localStorage.setItem('hq_alerts', old || '[]') } catch (_) {} } else alertHealth(issues)
-    v.innerHTML = `<h2>Santé</h2><p class="lead">${bad ? bad + ' point' + (bad > 1 ? 's' : '') + ' à regarder.' : 'Tout est au vert.'}</p><div class="plats three">${blocks.join('')}</div>`
+    v.innerHTML = `<div class="plats three">${blocks.join('')}</div>`
   },
   async demos(v) {
     const d = (await data('demos')).venue || {}
-    if (d.error) return void (v.innerHTML = `<h2>Rendez-vous</h2><p class="err">${esc(d.error)}</p>`)
+    if (d.error) return void (v.innerHTML = `<p class="err">${esc(d.error)}</p>`)
     const now = Date.now(), CH = { visio: 'Visio Meet', whatsapp: 'WhatsApp', phone: 'Téléphone' }
     const when = s => new Date(s).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', weekday: 'short', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
     const all = d.bookings || []
@@ -153,7 +153,7 @@ const render = {
     const setSum = d.settings ? `${od.length === 7 ? 'Tous les jours' : od.join(' ')} · ${st.start_time}–${st.end_time} · ${st.slot_minutes} min · ${st.horizon_days} jours${st.meet_link ? ' · Meet' : ''}` : ''
     const blocks = {}; days.forEach(x => x.slots.forEach(s => { if (!s.blockId) return; const k = blocks[s.blockId] = blocks[s.blockId] || { id: s.blockId, from: x.date, to: x.date, n: 0 }; k.to = x.date; k.n++ }))
     const big = Object.values(blocks).filter(k => k.n > 1)
-    v.innerHTML = `<h2>Rendez-vous</h2><p class="lead">Démos réservées sur Bar Ops Venue, en heure de Paris. Les changements faits ici s'appliquent directement à Venue.</p>
+    v.innerHTML = `
       ${warn.length ? `<div class="card" style="border-color:var(--red-bg)">${warn.map(w => `<div class="row"><span class="dot bad"></span>${esc(w)}</div>`).join('')}</div>` : ''}
       <div class="card">${ctitle('Rendez-vous à venir', `<span class="cnt">${up.length}</span>`)}
         ${up.length ? up.map(b => bk(b, true)).join('') : '<div class="empty">Aucune démo prévue</div>'}

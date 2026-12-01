@@ -32,7 +32,7 @@ webview,.hqv{position:absolute;inset:0;width:100%;height:100%;visibility:hidden}
 webview.on,.hqv.on{visibility:visible}
 
 /* ── Vues réunies ── */
-.hqv{overflow-y:auto;padding:0 28px 40px;user-select:text}
+.hqv{overflow-y:auto;padding:24px 28px 40px;user-select:text}
 .hqv h2{font-size:28px;font-weight:300;letter-spacing:.08em;color:var(--gold);padding:22px 0 6px}
 .hqv .lead{color:var(--text3);font-size:11px;letter-spacing:.04em;line-height:1.6;padding-bottom:20px;margin-bottom:24px;border-bottom:1px solid var(--border)}
 .hqv h3{display:flex;align-items:center;gap:10px;font-size:8px;letter-spacing:.2em;text-transform:uppercase;color:var(--text3);font-weight:500;margin:28px 0 14px}
