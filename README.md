@@ -21,3 +21,14 @@ npm install
 npm run build                 # → dist/mac-arm64/Ops HQ.app (non signée, usage personnel)
 cp -R "dist/mac-arm64/Ops HQ.app" /Applications/
 ```
+
+## Mise à jour de l'app
+
+En bas à gauche : la version, « Vérifier » et, quand une nouvelle version existe, le bouton **Mettre à jour**. L'app vérifie au démarrage puis toutes les 6 h, avec une alerte Mac si une version est disponible (menu Ops HQ → Rechercher des mises à jour…). Au clic, elle télécharge la version, remplace `/Applications/Ops HQ.app` et se rouvre toute seule.
+
+Publier une version (depuis ce dossier) :
+
+```bash
+# 1. changer "version" dans package.json (ex. 0.2.0) et commiter
+npm run release   # construit, archive et crée la Release GitHub v0.2.0
+```

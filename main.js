@@ -90,6 +90,55 @@ ipcMain.handle('hq-data', async (_e, view) => {
   return out
 })
 
+
+// ── Mise à jour de l'app ─────────────────────────
+// Dernière version publiée dans les « Releases » GitHub du dépôt (public, aucune clé). Le téléchargement n'a
+// lieu qu'au clic sur « Mettre à jour » ; l'app est alors remplacée dans /Applications puis relancée.
+const REPO = 'SPECTRE888/ops-admin'
+const ASSET_PREFIX = 'https://github.com/' + REPO + '/releases/download/'
+const newer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0) } return false }
+let latest = null
+ipcMain.handle('hq-update-check', async () => {
+  const current = app.getVersion()
+  try {
+    const r = await fetch('https://api.github.com/repos/' + REPO + '/releases/latest', { headers: { Accept: 'application/vnd.github+json' }, signal: AbortSignal.timeout(15000) })
+    if (r.status === 404) return { current, none: true }
+    if (!r.ok) return { current, error: 'GitHub : HTTP ' + r.status }
+    const j = await r.json()
+    const version = String(j.tag_name || '').replace(/^v/, '')
+    const asset = (j.assets || []).find(a => /arm64-mac\.zip$/.test(a.name) && a.browser_download_url.startsWith(ASSET_PREFIX))
+    latest = asset && newer(version, current) ? { version, url: asset.browser_download_url } : null
+    return { current, latest: version, available: !!latest, notes: String(j.body || '').slice(0, 600), packaged: app.isPackaged }
+  } catch (e) { return { current, error: e.message } }
+})
+ipcMain.handle('hq-update-install', async () => {
+  if (!latest) return { error: 'Aucune mise à jour à installer' }
+  if (!app.isPackaged) return { error: 'Disponible seulement dans l’app installée (pas en mode développement)' }
+  const send = p => win && win.webContents.send('update-progress', p)
+  try {
+    const dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'ops-hq-'))
+    const zip = path.join(dir, 'app.zip')
+    const r = await fetch(latest.url)
+    if (!r.ok || !r.body) throw new Error('Téléchargement : HTTP ' + r.status)
+    const total = Number(r.headers.get('content-length')) || 0
+    let got = 0
+    const out = fs.createWriteStream(zip)
+    for await (const chunk of r.body) { out.write(chunk); got += chunk.length; if (total) send(Math.round(got / total * 100)) }
+    await new Promise((ok, ko) => out.end(e => e ? ko(e) : ok()))
+    const cp = require('child_process')
+    cp.execFileSync('/usr/bin/ditto', ['-xk', zip, path.join(dir, 'x')])
+    const found = fs.readdirSync(path.join(dir, 'x')).find(f => f.endsWith('.app'))
+    if (!found) throw new Error('Archive inattendue : application introuvable')
+    const target = path.resolve(app.getPath('exe'), '../../..')
+    // Script détaché : attend la fermeture de l'app, remplace le .app, le débloque et le rouvre
+    const sh = path.join(dir, 'swap.sh')
+    fs.writeFileSync(sh, '#!/bin/bash\nwhile kill -0 "$1" 2>/dev/null; do sleep 0.3; done\nxattr -cr "$2"\nrm -rf "$3"\nditto "$2" "$3"\nopen "$3"\nrm -rf "$4"\n', { mode: 0o755 })
+    cp.spawn('/bin/bash', [sh, String(process.pid), path.join(dir, 'x', found), target, dir], { detached: true, stdio: 'ignore' }).unref()
+    app.quit()
+    return { ok: true }
+  } catch (e) { return { error: e.message } }
+})
+
 // Alertes Mac (santé, démos) envoyées par la page ; clic : fenêtre au premier plan sur le bon onglet
 const shown = new Set()
 const notify = (title, body, go) => {
@@ -134,6 +183,7 @@ app.whenReady().then(() => {
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     { label: 'Ops HQ', submenu: [
       { role: 'about', label: 'À propos d’Ops HQ' },
+      { label: 'Rechercher des mises à jour…', click: () => win && win.webContents.send('update') },
       { type: 'separator' },
       { role: 'services', label: 'Services' },
       { type: 'separator' },
