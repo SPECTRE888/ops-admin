@@ -10,8 +10,9 @@ function applyTheme(t) {
 let saved = 'auto'
 try { saved = localStorage.getItem('bcp_theme') || 'auto' } catch (_) {}
 applyTheme(saved)
-document.addEventListener('DOMContentLoaded', () => {
+function bindTheme() {
   applyTheme(saved)
   document.querySelectorAll('#themeSw button').forEach(b => b.onclick = () => { saved = b.dataset.t; applyTheme(saved) })
-})
+}
+document.addEventListener('DOMContentLoaded', bindTheme)
 setInterval(() => applyTheme(saved), 600000)

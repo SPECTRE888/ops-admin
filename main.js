@@ -183,6 +183,7 @@ app.whenReady().then(() => {
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     { label: 'Ops HQ', submenu: [
       { role: 'about', label: 'À propos d’Ops HQ' },
+      { label: 'Réglages…', accelerator: 'Cmd+,', click: () => win && win.webContents.send('go', 'settings') },
       { label: 'Rechercher des mises à jour…', click: () => win && win.webContents.send('update') },
       { type: 'separator' },
       { role: 'services', label: 'Services' },
