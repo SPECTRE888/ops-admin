@@ -235,7 +235,9 @@ const render = {
     if (fake) { let old = null; try { old = localStorage.getItem('hq_alerts'); localStorage.setItem('hq_alerts', '[]') } catch (_) {}; alertHealth(issues); try { localStorage.setItem('hq_alerts', old || '[]') } catch (_) {} } else alertHealth(issues)
     const nbad = rows.filter(r => !r.ok).length
     v.innerHTML = `<div class="hsum ${nbad ? 'bad' : 'ok'}"><i></i><b>${nbad ? nbad + ' vérification' + (nbad > 1 ? 's' : '') + ' en échec' : 'Toutes les vérifications passent'}</b><span class="cnt">${rows.length - nbad}/${rows.length} OK</span>${age(cache.health?.t || Date.now())}</div>
-      <table class="dense"><tr><th>Statut</th><th>Plateforme</th><th>Vérification</th><th>Détail</th><th></th></tr>${rows.map(r => `<tr class="${r.ok ? '' : 'bad'}"><td><span class="tag ${r.ok ? 'ok' : 'bad'}">${r.ok ? 'OK' : 'Problème'}</span></td><td>${esc(r.p.label)}</td><td>${esc(r.name)}</td><td class="muted">${esc(r.detail || '')}</td><td>${r.ok ? '' : openBtn(r.p.id)}</td></tr>`).join('')}</table>`
+      ${PLATFORMS.map(p => { const rs = rows.filter(r => r.p === p), nb = rs.filter(r => !r.ok).length
+        return `<section class="pgrp ${nb ? 'bad' : 'ok'}"><header><b>${esc(p.name)}</b><span class="tag ${nb ? 'bad' : 'ok'}">${nb ? nb + ' problème' + (nb > 1 ? 's' : '') : 'OK'}</span><span class="cnt">${rs.length - nb}/${rs.length}</span>${openBtn(p.id)}</header>
+          <table class="dense">${rs.map(r => `<tr class="${r.ok ? '' : 'bad'}"><td class="st1"><span class="tag ${r.ok ? 'ok' : 'bad'}">${r.ok ? 'OK' : 'Problème'}</span></td><td class="nm">${esc(r.name)}</td><td class="muted">${esc(r.detail || '')}</td></tr>`).join('')}</table></section>` }).join('')}`
   },
   async demos(v) {
     const d = (await data('demos')).venue || {}
