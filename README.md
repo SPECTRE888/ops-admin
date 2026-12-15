@@ -1,12 +1,14 @@
 # Ops HQ
 
-App Mac personnelle qui regroupe les super admins des plateformes Ops Suite, un onglet par plateforme :
+App Mac personnelle qui regroupe les super admins des plateformes Ops Suite, une page par plateforme, dans la barre latérale :
 
-| Onglet | Adresse | Raccourci |
+| Page | Adresse | Raccourci |
 |---|---|---|
-| Bar Ops Event | https://bar-ops-v2.vercel.app/admin.html | ⌘1 |
-| Bar Ops Venue | https://bar-ops-venue.vercel.app/admin.html | ⌘2 |
-| Helm Ops | à venir (pas encore de super admin) | ⌘3 |
+| Vue d'ensemble, Santé, Rendez-vous | données réunies des 3 plateformes | ⌘1 à ⌘3 |
+| Bar Ops Event | https://bar-ops-v2.vercel.app/admin.html | ⌘4 |
+| Bar Ops Venue | https://bar-ops-venue.vercel.app/admin.html | ⌘5 |
+| Helm Ops | https://spectre888.github.io/Helm-Ops/admin/ | ⌘6 |
+| Réglages (thème, mises à jour) | | ⌘, |
 
 - Chaque onglet a sa propre session (`persist:<id>`) : on se connecte une fois par plateforme, la connexion est gardée.
 - L'app ne contient aucune donnée ni aucun secret : elle affiche les pages `admin.html` en ligne, protégées côté serveur par `SUPER_ADMIN_EMAILS`.
