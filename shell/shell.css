@@ -204,3 +204,19 @@ table.dense td.muted{font-size:12px;overflow-wrap:anywhere}
 .hero .tr{white-space:nowrap;font-size:10.5px}.hero .tr small{display:none}.hero .tr:not(.up):not(.down){color:var(--text3)}
 .plat header b{white-space:nowrap}
 button.go{padding:0!important;width:28px;justify-content:center}
+
+/* ── Badges de la barre latérale + palette ⌘K ── */
+.tab .n+.dot{margin-left:8px}
+.tab .dot{width:7px;height:7px}
+.tab .dot.ok{box-shadow:0 0 0 3px var(--green-bg)}.tab .dot.bad{box-shadow:0 0 0 3px var(--red-bg)}
+.tab .n.bad{background:var(--red-bg);padding:1px 7px;border-radius:9px;font-family:var(--mono);font-weight:500}
+#pal{position:fixed;inset:0;z-index:40;background:rgba(5,12,9,.55);display:flex;justify-content:center;align-items:flex-start;padding-top:14vh}
+.pal-box{width:min(560px,90vw);background:var(--surface);border:1px solid var(--border2);border-radius:var(--radius-lg);box-shadow:0 20px 60px rgba(0,0,0,.45);overflow:hidden}
+#palq{width:100%;height:50px;padding:0 20px;background:none;border:none;border-bottom:1px solid var(--border);color:var(--text);font:300 16px var(--font);outline:none;user-select:text}
+#pall{max-height:50vh;overflow-y:auto;padding:6px}
+.pal-sec{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--text3);padding:10px 12px 4px}
+.pal-i{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border:none;border-radius:var(--radius);background:none;color:var(--text2);font:400 13px var(--font);letter-spacing:.04em;text-align:left;cursor:pointer}
+.pal-i .nav-icon{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.2;opacity:.6}
+.pal-i span{flex:1}
+.pal-i.on{background:var(--gold-bg);color:var(--gold)}
+.pal-i kbd{margin:0;font-family:var(--mono);font-size:10.5px}

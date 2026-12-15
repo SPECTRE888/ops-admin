@@ -62,7 +62,7 @@ function themeView(v) {
 window.addEventListener('hq-theme', () => THEMED.forEach(id => views[id] && themeView(views[id])))
 
 for (const p of PLATFORMS) {
-  addTab(p, `<span class="dot" id="dot-${p.id}"></span>`)
+  addTab(p, `<span class="n bad" id="n-${p.id}" hidden></span><span class="dot" id="dot-${p.id}"></span>`)
   const v = document.createElement('webview')
   v.setAttribute('partition', 'persist:' + p.id)
   v.setAttribute('src', p.url)
@@ -158,7 +158,7 @@ const render = {
         <div class="keys">
           <span><kbd>⌘1</kbd>–<kbd>⌘3</kbd> Vue d’ensemble, Santé, Rendez-vous</span>
           <span><kbd>⌘4</kbd>–<kbd>⌘6</kbd> Event, Venue, Helm</span>
-          <span><kbd>⌘R</kbd> Actualiser</span><span><kbd>⇧⌘H</kbd> Revenir au super admin</span><span><kbd>⌘[</kbd> Précédent</span><span><kbd>⌘,</kbd> Réglages</span>
+          <span><kbd>⌘K</kbd> Palette de commandes</span><span><kbd>⌘R</kbd> Actualiser</span><span><kbd>⇧⌘H</kbd> Revenir au super admin</span><span><kbd>⌘[</kbd> Précédent</span><span><kbd>⌘,</kbd> Réglages</span>
         </div>
       </div>`
     bindTheme(); updPaint()
@@ -230,6 +230,7 @@ const render = {
       rows.push({ p, name: 'Variables', ok: !missing.length, detail: missing.length ? missing.join(', ') : Object.keys(h.env || {}).length + ' présentes' })
     })
     rows.sort((x, y) => x.ok - y.ok) // les problèmes d'abord
+    PLATFORMS.forEach(p => badge(p.id, rows.filter(r => !r.ok && r.p === p).length || '', true)) // pastille rouge dans la barre latérale
     badge('health', bad, true)
     if (fake) { let old = null; try { old = localStorage.getItem('hq_alerts'); localStorage.setItem('hq_alerts', '[]') } catch (_) {}; alertHealth(issues); try { localStorage.setItem('hq_alerts', old || '[]') } catch (_) {} } else alertHealth(issues)
     const nbad = rows.filter(r => !r.ok).length
@@ -391,6 +392,46 @@ function show(id) {
   bar()
   if (render[id]) load(id)
 }
+// ── Palette de commandes ⌘K ──
+const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+const COMMANDS = () => [
+  ...TABS.map(t => ({ name: t.name, sec: 'Aller à', key: t.id === 'settings' ? '⌘,' : '⌘' + (TABS.indexOf(t) + 1), icon: ICON[t.id], run: () => show(t.id) })),
+  { name: 'Actualiser la vue', sec: 'Actions', key: '⌘R', run: () => act.reload() },
+  { name: 'Revenir au super admin', sec: 'Actions', key: '⇧⌘H', run: () => act.home() },
+  { name: 'Page précédente', sec: 'Actions', key: '⌘[', run: () => act.back() },
+  { name: 'Vérifier les mises à jour', sec: 'Actions', run: () => checkUpdate(true) },
+  { name: 'Thème sombre', sec: 'Thème', run: () => { saved = 'dark'; applyTheme('dark') } },
+  { name: 'Thème clair', sec: 'Thème', run: () => { saved = 'light'; applyTheme('light') } },
+  { name: 'Thème auto', sec: 'Thème', run: () => { saved = 'auto'; applyTheme('auto') } },
+]
+const pal = document.createElement('div')
+pal.id = 'pal'; pal.hidden = true
+pal.innerHTML = '<div class="pal-box"><input id="palq" placeholder="Aller à, actualiser, thème…" autocomplete="off" spellcheck="false"><div id="pall"></div></div>'
+document.body.appendChild(pal)
+let palList = [], palSel = 0
+function palPaint() {
+  const q = norm($('palq').value).split(/\s+/).filter(Boolean)
+  palList = COMMANDS().filter(c => q.every(w => norm(c.name + ' ' + c.sec).includes(w)))
+  palSel = Math.min(palSel, Math.max(0, palList.length - 1))
+  let last = ''
+  $('pall').innerHTML = palList.map((c, i) => { const h = c.sec !== last ? `<div class="pal-sec">${esc(c.sec)}</div>` : ''; last = c.sec
+    return h + `<button class="pal-i${i === palSel ? ' on' : ''}" data-i="${i}">${c.icon || ''}<span>${esc(c.name)}</span>${c.key ? `<kbd>${esc(c.key)}</kbd>` : ''}</button>` }).join('') || '<div class="empty">Aucun résultat</div>'
+  $('pall').querySelector('.on')?.scrollIntoView({ block: 'nearest' })
+}
+function palOpen() { pal.hidden = false; $('palq').value = ''; palSel = 0; palPaint(); $('palq').focus() }
+function palClose() { pal.hidden = true; try { views[current].focus() } catch (_) {} }
+function palRun(i) { const c = palList[i]; if (!c) return; palClose(); c.run() }
+$('palq').addEventListener('input', () => { palSel = 0; palPaint() })
+$('pall').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) palRun(+b.dataset.i) })
+pal.addEventListener('mousedown', e => { if (e.target === pal) { e.preventDefault(); palClose() } })
+$('palq').addEventListener('keydown', e => {
+  if (e.key === 'Escape') return palClose()
+  if (e.key === 'Enter') return palRun(palSel)
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); palSel = (palSel + (e.key === 'ArrowDown' ? 1 : -1) + palList.length) % (palList.length || 1); palPaint() }
+})
+window.hq.on('palette', () => pal.hidden ? palOpen() : palClose())
+document.addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key === 'k') { e.preventDefault(); pal.hidden ? palOpen() : palClose() } })
+
 const wv = () => views[current]?.reload ? views[current] : null
 const act = {
   reload: () => render[current] ? (delete cache[current], load(current)) : wv()?.reload(),
