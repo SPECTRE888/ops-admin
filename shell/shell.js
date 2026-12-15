@@ -19,14 +19,24 @@ let current = null
 try { current = localStorage.getItem('hq_tab') } catch (_) {}
 if (!TABS.some(p => p.id === current)) current = 'overview'
 
+const ICON = Object.fromEntries(Object.entries({
+  overview: '<rect x="1" y="1" width="6" height="7" rx="1"/><rect x="9" y="1" width="6" height="4" rx="1"/><rect x="1" y="10" width="6" height="5" rx="1"/><rect x="9" y="7" width="6" height="8" rx="1"/>',
+  health: '<path d="M1 8h3l2-5 3 10 2-5h4"/>',
+  demos: '<rect x="2" y="3" width="12" height="11" rx="1.5"/><path d="M2 7h12M5.5 1.5v3M10.5 1.5v3"/>',
+  event: '<path d="M2 6V3h12v3a2 2 0 000 4v3H2v-3a2 2 0 000-4z"/>',
+  venue: '<path d="M2 14V7l6-4 6 4v7M6 14V9h4v5"/>',
+  helm: '<circle cx="8" cy="8" r="2"/><circle cx="8" cy="8" r="6"/><path d="M8 2v4M8 10v4M2 8h4M10 8h4"/>',
+}).map(([k, d]) => [k, `<svg class="nav-icon" viewBox="0 0 16 16">${d}</svg>`]))
+const section = t => $('nav').appendChild(Object.assign(document.createElement('div'), { className: 'nav-sec', textContent: t }))
 function addTab(p, extra) {
   const b = document.createElement('button')
   b.className = 'tab'; b.dataset.id = p.id; b.title = p.name + ' (⌘' + (TABS.indexOf(p) + 1) + ')'
-  b.innerHTML = esc(p.label) + (extra || '')
+  b.innerHTML = ICON[p.id] + esc(p.label) + (extra || '')
   b.onclick = () => show(p.id)
   $('nav').appendChild(b)
 }
 
+section('Pilotage')
 for (const p of HQ) {
   addTab(p, `<span class="n" id="n-${p.id}" hidden></span>`)
   const v = document.createElement('div')
@@ -34,7 +44,7 @@ for (const p of HQ) {
   $('views').appendChild(v)
   views[p.id] = v
 }
-$('nav').appendChild(Object.assign(document.createElement('span'), { className: 'sep' }))
+section('Plateformes')
 
 for (const p of PLATFORMS) {
   addTab(p, `<span class="dot" id="dot-${p.id}"></span>`)

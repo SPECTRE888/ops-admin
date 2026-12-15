@@ -1,32 +1,47 @@
 /* Ops HQ — même charte que le super admin Bar Ops (Jost, or, cartes sans bordure, petites capitales espacées) */
-:root{--bg:#080808;--surface:#0f0f0f;--surface2:#141414;--surface3:#1c1c1c;--border:#222;--border2:#2a2a2a;--text:#ede8e0;--text2:#a09890;--text3:#585450;--gold:#d9a637;--gold2:#eabc5c;--gold-bg:rgba(217,166,55,.12);--gold-border:rgba(217,166,55,.32);--green:#3fb37c;--green-bg:rgba(63,179,124,.14);--red:#d9564f;--red-bg:rgba(217,86,79,.14);--radius:5px;--radius-lg:8px;--font:'Jost',-apple-system,BlinkMacSystemFont,sans-serif}
+:root{--blue:#4d80e0;--bg:#080808;--surface:#0f0f0f;--surface2:#141414;--surface3:#1c1c1c;--border:#222;--border2:#2a2a2a;--text:#ede8e0;--text2:#a09890;--text3:#585450;--gold:#d9a637;--gold2:#eabc5c;--gold-bg:rgba(217,166,55,.12);--gold-border:rgba(217,166,55,.32);--green:#3fb37c;--green-bg:rgba(63,179,124,.14);--red:#d9564f;--red-bg:rgba(217,86,79,.14);--radius:5px;--radius-lg:8px;--font:'Jost',-apple-system,BlinkMacSystemFont,sans-serif}
+html{color-scheme:dark}html[data-theme="light"]{color-scheme:light}
+[data-theme="light"]{--bg:#f5f3ef;--surface:#fff;--surface2:#f0ede8;--surface3:#e8e4de;--border:#ddd9d2;--border2:#ccc8c0;--text:#1a1814;--text2:#6b6560;--text3:#a09890;--gold:#a97f2e;--gold2:#c2953a;--gold-bg:rgba(169,127,46,.10);--gold-border:rgba(169,127,46,.28);--red:#c23a3a;--red-bg:rgba(194,58,58,.10);--green:#2f8a5e;--green-bg:rgba(47,138,94,.10)}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;overflow:hidden}
-body{display:flex;flex-direction:column;background:var(--bg);color:var(--text);font:300 14px var(--font);-webkit-font-smoothing:antialiased;user-select:none}
+body{display:flex;background:var(--bg);color:var(--text);font:300 14px var(--font);-webkit-font-smoothing:antialiased;user-select:none}
 [hidden]{display:none!important}
 ::-webkit-scrollbar{width:3px;height:3px}::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
 
-/* ── Barre du haut (les feux de la fenêtre sont à gauche) ── */
-.top{height:52px;flex-shrink:0;display:flex;align-items:center;gap:22px;padding:0 14px 0 88px;background:var(--surface);border-bottom:1px solid var(--border);-webkit-app-region:drag}
-.brand{font-size:13px;font-weight:400;letter-spacing:.14em;color:var(--gold);white-space:nowrap;text-transform:uppercase;position:relative;padding-bottom:6px}
-.brand::after{content:'';position:absolute;left:0;bottom:0;width:20px;height:1px;background:var(--gold-border)}
-.brand span{color:var(--text3);font-size:9px;letter-spacing:.2em;margin-left:4px}
-nav{display:flex;align-items:center;gap:2px;flex:1;min-width:0;overflow-x:auto}
-nav .sep{width:1px;height:18px;background:var(--border);margin:0 10px;flex-shrink:0}
-.tab{-webkit-app-region:no-drag;position:relative;display:flex;align-items:center;gap:8px;height:32px;padding:0 14px;border-radius:var(--radius);border:none;border-bottom:1px solid transparent;background:none;color:var(--text3);cursor:pointer;font:400 11px var(--font);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;transition:.2s}
+/* ── Barre latérale et en-tête (même mise en page que Bar Ops Venue / Event) ── */
+.shell{display:flex;height:100vh;width:100%;overflow:hidden}
+.sidebar{width:260px;flex-shrink:0;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column}
+.logo{padding:44px 20px 22px;border-bottom:1px solid var(--border);-webkit-app-region:drag}
+.logo h1{font-size:15px;color:var(--gold);letter-spacing:.12em;font-weight:400;text-transform:uppercase}
+.logo-rule{width:24px;height:1px;background:var(--gold-border);margin:10px 0 0}
+.logo p{font-size:8px;color:var(--text3);margin-top:10px;letter-spacing:.18em;text-transform:uppercase;font-weight:400}
+.nav{padding:12px 8px;flex:1;overflow-y:auto}
+.nav-sec{font-size:8px;text-transform:uppercase;letter-spacing:.2em;color:var(--text3);padding:10px 12px 5px}
+.tab{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:var(--radius);cursor:pointer;color:var(--text3);font:400 12px var(--font);letter-spacing:.06em;text-transform:uppercase;transition:all .2s;margin-bottom:1px;border:none;border-left:1px solid transparent;background:none;width:100%;text-align:left}
 .tab:hover{color:var(--text2);background:var(--surface2)}
-.tab.on{color:var(--gold);background:var(--gold-bg);border-bottom-color:var(--gold-border)}
-.tab .dot{width:5px;height:5px;border-radius:50%;background:var(--text3)}
+.tab.on{color:var(--gold);background:var(--gold-bg);border-left-color:var(--gold-border)}
+.tab .nav-icon{width:14px;height:14px;flex-shrink:0;opacity:.5;fill:none;stroke:currentColor;stroke-width:1.2}
+.tab.on .nav-icon{opacity:1}
+.tab .dot{width:5px;height:5px;margin-left:auto;background:var(--text3)}
 .tab .dot.ok{background:var(--green)}.tab .dot.bad{background:var(--red)}.tab .dot.load{background:var(--gold)}
-.tab .n{font-size:9px;font-weight:500;letter-spacing:.04em;color:var(--gold)}
+.tab .n{margin-left:auto;font-size:9px;font-weight:400;letter-spacing:.04em;color:var(--text3)}
+.tab.on .n{color:var(--gold)}
 .tab .n.bad{color:var(--red)}
+.side-foot{padding:14px 16px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:10px}
+.theme-sw{display:flex;border:1px solid var(--border2);border-radius:4px;overflow:hidden}
+.theme-sw button{flex:1;background:none;border:none;color:var(--text3);font:inherit;font-size:9px;letter-spacing:.1em;text-transform:uppercase;padding:6px 0;cursor:pointer;transition:.2s}
+.theme-sw button+button{border-left:1px solid var(--border2)}
+.theme-sw button:hover{color:var(--text2)}
+.theme-sw button.on{color:var(--gold);background:var(--gold-bg)}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{flex-shrink:0;min-height:69px;padding:16px 28px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:24px;background:var(--bg);-webkit-app-region:drag}
+.ttl{min-width:0;display:flex;align-items:baseline;gap:16px}
+#title{font-size:28px;font-weight:300;letter-spacing:.08em;color:var(--gold);white-space:nowrap}
+#url{color:var(--text3);font-size:10px;letter-spacing:.04em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tools{display:flex;gap:2px;-webkit-app-region:no-drag}
 .tools button{width:32px;height:30px;border:none;background:none;color:var(--text3);cursor:pointer;border-radius:var(--radius);transition:.2s}
 .tools button:hover{background:var(--surface2);color:var(--gold)}
 .tools svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.3}
-.sub{height:28px;flex-shrink:0;display:flex;align-items:center;gap:14px;padding:0 20px;border-bottom:1px solid var(--border)}
-#title{color:var(--text3);letter-spacing:.2em;text-transform:uppercase;font-size:8px;font-weight:500}
-#url{color:var(--text3);font-size:10px;letter-spacing:.04em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #views{flex:1;position:relative;min-height:0}
 webview,.hqv{position:absolute;inset:0;width:100%;height:100%;visibility:hidden}
 webview.on,.hqv.on{visibility:visible}
@@ -110,7 +125,7 @@ tr:hover td{background:var(--surface2)}
 .slot.free:hover{border-color:var(--red);color:var(--red)}
 .slot.blocked:hover{border-color:var(--green);color:var(--green)}
 .bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-.hqv input,.hqv select{padding:0 11px;height:36px;font:300 12px var(--font);background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius);color:var(--text);outline:none;transition:.2s;color-scheme:dark}
+.hqv input,.hqv select{padding:0 11px;height:36px;font:300 12px var(--font);background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius);color:var(--text);outline:none;transition:.2s}
 .hqv input:focus,.hqv select:focus{border-color:var(--gold);background:var(--surface3)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 16px;border:1px solid var(--border2);border-radius:4px;background:none;color:var(--text2);font:500 10px var(--font);letter-spacing:.09em;text-transform:uppercase;cursor:pointer;transition:.2s;white-space:nowrap}
 .btn:hover{border-color:var(--gold);color:var(--gold);background:var(--gold-bg)}
