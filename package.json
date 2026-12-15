@@ -1,7 +1,7 @@
 {
   "name": "ops-hq",
   "productName": "Ops HQ",
-  "version": "0.2.3",
+  "version": "0.3.0",
   "private": true,
   "description": "Super admin des plateformes Ops Suite (Bar Ops Event, Bar Ops Venue, Helm Ops), usage personnel de Jérôme",
   "main": "main.js",
