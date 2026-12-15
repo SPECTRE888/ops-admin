@@ -9,5 +9,5 @@ ZIP="dist/Ops-HQ-$VER-arm64-mac.zip"
 npm run build
 rm -f "$ZIP"
 ditto -c -k --keepParent "dist/mac-arm64/Ops HQ.app" "$ZIP"
-gh release create "v$VER" "$ZIP" --repo SPECTRE888/ops-admin --title "Ops HQ $VER" --generate-notes
+gh release create "v$VER" "$ZIP" --repo SPECTRE888/ops-admin --title "Ops HQ $VER" --target "$(git rev-parse HEAD)" --generate-notes
 echo "Version $VER publiée."
