@@ -87,6 +87,38 @@ for (const p of PLATFORMS) {
 const badge = (id, n, bad) => { const el = $('n-' + id); el.hidden = !n; el.textContent = n; el.className = 'n' + (bad ? ' bad' : '') }
 const openBtn = id => `<button data-go="${id}">Ouvrir</button>`
 
+// Historique local des chiffres (un relevé toutes les 10 min, 2 jours gardés) : tendances « vs hier » et courbes
+let hist = []
+try { hist = JSON.parse(localStorage.getItem('hq_hist') || '[]') } catch (_) {}
+function record(d, t) {
+  if (hist.length && t - hist[hist.length - 1].t < 600000) return
+  const s = { t }
+  PLATFORMS.forEach(p => { const o = d[p.id]; if (o && !o.error) s[p.id] = { mrr: +o.mrr || 0, paying: +o.paying || 0, users: +o.users || 0, active7: +o.active7 || 0, signups30: +o.signups30 || 0, arr: +o.arr || 0 } })
+  hist.push(s)
+  while (hist.length && t - hist[0].t > 2 * 864e5) hist.shift()
+  try { localStorage.setItem('hq_hist', JSON.stringify(hist)) } catch (_) {}
+}
+// Relevé le plus récent qui a au moins 20 h : base de comparaison « vs hier » (rien tant qu'il n'existe pas)
+const refSnap = () => [...hist].reverse().find(s => Date.now() - s.t >= 20 * 3600000)
+const pick = (s, ids, k) => s && ids.length && ids.every(id => s[id]) ? ids.reduce((n, id) => n + s[id][k], 0) : null
+function trend(cur, old, fmt = n => n.toLocaleString('fr-FR')) {
+  if (old == null) return '<em class="tr"></em>'
+  const dl = Math.round((cur - old) * 100) / 100
+  if (!dl) return '<em class="tr">= stable</em>'
+  return `<em class="tr ${dl > 0 ? 'up' : 'down'}">${dl > 0 ? '↑ +' : '↓ −'}${fmt(Math.abs(dl))}<small> vs hier</small></em>`
+}
+function spark(id, k) {
+  const pts = hist.map(s => s[id]?.[k]).filter(n => n != null)
+  if (pts.length < 2) return '<svg class="spark" viewBox="0 0 120 28" preserveAspectRatio="none"><path d="M0 14H120" class="flat"/></svg>'
+  const lo = Math.min(...pts), hi = Math.max(...pts), r = hi - lo || 1
+  const xy = pts.map((n, i) => [(i / (pts.length - 1) * 120).toFixed(1), (hi === lo ? 14 : 25 - (n - lo) / r * 22).toFixed(1)])
+  const line = 'M' + xy.map(p => p.join(' ')).join('L')
+  return `<svg class="spark" viewBox="0 0 120 28" preserveAspectRatio="none"><path d="${line}L120 28L0 28Z" class="fill"/><path d="${line}" class="ln"/></svg>`
+}
+const ago = t => { const s = Math.max(0, Math.round((Date.now() - t) / 1000)); return s < 60 ? s + ' s' : s < 3600 ? Math.round(s / 60) + ' min' : Math.round(s / 3600) + ' h' }
+const age = t => `<span class="age" data-age="${t}">vérifié il y a ${ago(t)}</span>`
+setInterval(() => document.querySelectorAll('[data-age]').forEach(e => e.textContent = 'vérifié il y a ' + ago(+e.dataset.age)), 1000)
+
 let demoDay = null
 // Données des vues réunies gardées en mémoire (et sur disque) : un onglet s'affiche tout de suite avec les dernières
 // données reçues, puis se met à jour en arrière-plan dès que les plateformes ont répondu
@@ -141,10 +173,16 @@ const render = {
     const [h, dm] = await Promise.all([data('health').catch(() => ({})), data('demos').catch(() => ({}))])
     const nko = id => { const x = h[id] || {}; return x.error ? 1 : (x.checks || []).filter(c => !c.ok).length + (Object.values(x.env || {}).some(on => !on) ? 1 : 0) }
     const bad = PLATFORMS.reduce((n, p) => n + nko(p.id), 0)
+    const badPlats = PLATFORMS.filter(p => nko(p.id)).length
+    const ts = Math.max(cache.overview?.t || 0, cache.health?.t || 0) || Date.now()
+    record(d, cache.overview?.t || Date.now())
+    const all = PLATFORMS.map(p => p.id), okIds = ok.length === PLATFORMS.length ? all : [], ref = refSnap()
+    const cur = sum
     const nextDemo = (dm.venue?.bookings || []).filter(b => b.status === 'booked' && Date.parse(b.end_at) > Date.now()).sort((a, b) => Date.parse(a.start_at) - Date.parse(b.start_at))[0]
     const whenFmt = s => new Date(s).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
     const status = `<div class="status ${bad ? 'bad' : 'ok'}">
         <div class="st-main"><i></i><div><b>${bad ? bad + ' problème' + (bad > 1 ? 's' : '') + ' à traiter' : 'Tout est opérationnel'}</b>
+          <div class="st-meta"><span class="cnt">${PLATFORMS.length - badPlats}/${PLATFORMS.length} plateformes OK</span>${age(ts)}</div>
           <small>${PLATFORMS.map(p => `<span class="${nko(p.id) ? 'bad' : 'ok'}">${esc(p.label)}</span>`).join('')}</small></div></div>
         <div class="st-side">
           <div><span>Prochaine démo</span><b>${nextDemo ? esc(nextDemo.name) + ' · ' + esc(whenFmt(nextDemo.start_at)) : 'Aucune de prévue'}</b></div>
@@ -154,19 +192,22 @@ const render = {
       </div>`
     v.innerHTML = status + `
       <div class="kpis">
-        <div class="kpi gold"><b>${eur(sum('mrr'))}</b><span>MRR total</span></div>
-        <div class="kpi"><b>${eur(sum('arr'))}</b><span>ARR total</span></div>
-        <div class="kpi"><b>${sum('paying')}</b><span>Abonnés payants</span></div>
-        <div class="kpi"><b>${sum('users')}</b><span>Utilisateurs</span></div>
-        <div class="kpi"><b>${sum('signups30')}</b><span>Inscrits 30 j</span></div>
-        <div class="kpi"><b>${sum('active7')}</b><span>Actifs 7 j</span></div>
+        <div class="kpi gold">${trend(cur('mrr'), pick(ref, okIds, 'mrr'), eur)}<b>${eur(sum('mrr'))}</b><span>MRR total</span></div>
+        <div class="kpi">${trend(cur('arr'), pick(ref, okIds, 'arr'), eur)}<b>${eur(sum('arr'))}</b><span>ARR total</span></div>
+        <div class="kpi">${trend(cur('paying'), pick(ref, okIds, 'paying'))}<b>${sum('paying')}</b><span>Abonnés payants</span></div>
+        <div class="kpi">${trend(cur('users'), pick(ref, okIds, 'users'))}<b>${sum('users')}</b><span>Utilisateurs</span></div>
+        <div class="kpi">${trend(cur('signups30'), pick(ref, okIds, 'signups30'))}<b>${sum('signups30')}</b><span>Inscrits 30 j</span></div>
+        <div class="kpi">${trend(cur('active7'), pick(ref, okIds, 'active7'))}<b>${sum('active7')}</b><span>Actifs 7 j</span></div>
       </div>
       <h3>Par plateforme</h3><div class="plats">${PLATFORMS.map(p => {
         const o = d[p.id] || {}
-        return `<div class="plat"><header><b>${esc(p.name)}</b><span class="tag ${nko(p.id) ? 'bad' : 'ok'}">${nko(p.id) ? 'Problème' : 'OK'}</span>${openBtn(p.id)}</header>${o.error ? `<p class="err">${esc(o.error)}</p>` : `<dl>
-          <dt>MRR</dt><dd>${eur(o.mrr)}</dd><dt>Abonnés payants</dt><dd>${esc(o.paying)}</dd>
-          <dt>Accès offerts</dt><dd>${esc(o.gifted ?? 0)}</dd><dt>Paiements en échec</dt><dd>${esc(o.pastDue ?? 0)}</dd>
-          <dt>Utilisateurs</dt><dd>${esc(o.users)}</dd><dt>Sans abonnement</dt><dd>${esc(o.noSub ?? 0)}</dd>
+        return `<div class="plat"><header><b>${esc(p.name)}</b><span class="tag ${nko(p.id) ? 'bad' : 'ok'}">${nko(p.id) ? 'Problème' : 'OK'}</span><button data-go="${p.id}" title="Ouvrir ${esc(p.name)}" class="go">→</button></header>${o.error ? `<p class="err">${esc(o.error)}</p>` : `<div class="hero">
+          <div><span>MRR</span><b>${eur(o.mrr)}</b>${trend(+o.mrr || 0, pick(ref, [p.id], 'mrr'), eur)}</div>
+          <div><span>Abonnés</span><b>${esc(o.paying)}</b>${trend(+o.paying || 0, pick(ref, [p.id], 'paying'))}</div>
+          <div><span>Utilisateurs</span><b>${esc(o.users)}</b>${trend(+o.users || 0, pick(ref, [p.id], 'users'))}</div></div>
+          ${spark(p.id, 'active7')}<div class="spark-l">Actifs 7 j · 48 h</div><dl>
+          <dt>Accès offerts</dt><dd>${esc(o.gifted ?? 0)}</dd><dt>Paiements en échec</dt><dd class="${o.pastDue > 0 ? 'badv' : ''}">${esc(o.pastDue ?? 0)}</dd>
+          <dt>Sans abonnement</dt><dd>${esc(o.noSub ?? 0)}</dd>
           <dt>Inscrits 7 j / 30 j</dt><dd>${esc(o.signups7)} / ${esc(o.signups30)}</dd><dt>Actifs 7 j / 30 j</dt><dd>${esc(o.active7)} / ${esc(o.active30)}</dd></dl>`}</div>`
       }).join('')}</div>
       <h3>À surveiller (${watch.length})</h3>${watch.length ? `<table><tr><th>Plateforme</th><th>Compte</th><th>Raison</th><th></th></tr>${watch.map(w => `<tr><td><span class="tag gold">${esc(NAME[w.p])}</span></td><td>${esc(w.email)}</td><td>${esc(w.why)}</td><td>${openBtn(w.p)}</td></tr>`).join('')}</table>` : '<p class="muted">Rien à signaler.</p>'}`
@@ -177,22 +218,23 @@ const render = {
     const fake = fakeHealth && d.helm?.checks?.[2]
     if (fake) { fakeHealth = false; Object.assign(d.helm.checks[2], { ok: false, detail: 'FAUX PROBLÈME pour tester, rien de cassé' }) }
     let bad = 0
-    const issues = []
-    const blocks = PLATFORMS.map(p => {
+    const issues = [], rows = []
+    PLATFORMS.forEach(p => {
       const h = d[p.id] || {}
-      if (h.error) { bad++; issues.push([p.name + ' : injoignable', h.error]); return `<div class="plat"><header><b>${esc(p.name)}</b>${openBtn(p.id)}</header><p class="err">${esc(h.error)}</p></div>` }
+      if (h.error) { bad++; issues.push([p.name + ' : injoignable', h.error]); rows.push({ p, name: 'Joignabilité', ok: false, detail: h.error }); return }
       const missing = Object.entries(h.env || {}).filter(([, on]) => !on).map(([k]) => k)
       bad += (h.checks || []).filter(c => !c.ok).length + (missing.length ? 1 : 0)
       ;(h.checks || []).filter(c => !c.ok).forEach(c => issues.push([p.name + ' : ' + c.name, c.detail]))
       if (missing.length) issues.push([p.name + ' : variables manquantes', missing.join(', ')])
-      const nko = (h.checks || []).filter(c => !c.ok).length + (missing.length ? 1 : 0)
-      const line = (name, ok, detail) => `<li class="${ok ? 'ok' : 'bad'}"><i></i><div><span>${esc(name)}</span>${detail ? `<small>${esc(detail)}</small>` : ''}</div><em class="tag ${ok ? 'ok' : 'bad'}">${ok ? 'OK' : 'Problème'}</em></li>`
-      return `<div class="plat"><header><b>${esc(p.name)}</b><span class="tag ${nko ? 'bad' : 'ok'}">${nko ? nko + ' problème' + (nko > 1 ? 's' : '') : 'OK'}</span>${openBtn(p.id)}</header>
-        <ul class="checks">${(h.checks || []).map(c => line(c.name, c.ok, c.detail)).join('')}${line('Variables', !missing.length, missing.length ? missing.join(', ') : Object.keys(h.env || {}).length + ' présentes')}</ul></div>`
+      ;(h.checks || []).forEach(c => rows.push({ p, name: c.name, ok: c.ok, detail: c.detail }))
+      rows.push({ p, name: 'Variables', ok: !missing.length, detail: missing.length ? missing.join(', ') : Object.keys(h.env || {}).length + ' présentes' })
     })
+    rows.sort((x, y) => x.ok - y.ok) // les problèmes d'abord
     badge('health', bad, true)
     if (fake) { let old = null; try { old = localStorage.getItem('hq_alerts'); localStorage.setItem('hq_alerts', '[]') } catch (_) {}; alertHealth(issues); try { localStorage.setItem('hq_alerts', old || '[]') } catch (_) {} } else alertHealth(issues)
-    v.innerHTML = `<div class="plats three">${blocks.join('')}</div>`
+    const nbad = rows.filter(r => !r.ok).length
+    v.innerHTML = `<div class="hsum ${nbad ? 'bad' : 'ok'}"><i></i><b>${nbad ? nbad + ' vérification' + (nbad > 1 ? 's' : '') + ' en échec' : 'Toutes les vérifications passent'}</b><span class="cnt">${rows.length - nbad}/${rows.length} OK</span>${age(cache.health?.t || Date.now())}</div>
+      <table class="dense"><tr><th>Statut</th><th>Plateforme</th><th>Vérification</th><th>Détail</th><th></th></tr>${rows.map(r => `<tr class="${r.ok ? '' : 'bad'}"><td><span class="tag ${r.ok ? 'ok' : 'bad'}">${r.ok ? 'OK' : 'Problème'}</span></td><td>${esc(r.p.label)}</td><td>${esc(r.name)}</td><td class="muted">${esc(r.detail || '')}</td><td>${r.ok ? '' : openBtn(r.p.id)}</td></tr>`).join('')}</table>`
   },
   async demos(v) {
     const d = (await data('demos')).venue || {}
