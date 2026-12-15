@@ -94,7 +94,22 @@ const render = {
     const sum = k => ok.reduce((s, o) => s + (Number(o[k]) || 0), 0)
     const watch = PLATFORMS.flatMap(p => (d[p.id]?.watch || []).map(w => ({ ...w, p: p.id })))
     badge('overview', watch.length)
-    v.innerHTML = `
+    // Bandeau d'état : santé des plateformes + prochaine démo, d'un coup d'œil
+    const [h, dm] = await Promise.all([data('health').catch(() => ({})), data('demos').catch(() => ({}))])
+    const nko = id => { const x = h[id] || {}; return x.error ? 1 : (x.checks || []).filter(c => !c.ok).length + (Object.values(x.env || {}).some(on => !on) ? 1 : 0) }
+    const bad = PLATFORMS.reduce((n, p) => n + nko(p.id), 0)
+    const nextDemo = (dm.venue?.bookings || []).filter(b => b.status === 'booked' && Date.parse(b.end_at) > Date.now()).sort((a, b) => Date.parse(a.start_at) - Date.parse(b.start_at))[0]
+    const whenFmt = s => new Date(s).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
+    const status = `<div class="status ${bad ? 'bad' : 'ok'}">
+        <div class="st-main"><i></i><div><b>${bad ? bad + ' problème' + (bad > 1 ? 's' : '') + ' à traiter' : 'Tout est opérationnel'}</b>
+          <small>${PLATFORMS.map(p => `<span class="${nko(p.id) ? 'bad' : 'ok'}">${esc(p.label)}</span>`).join('')}</small></div></div>
+        <div class="st-side">
+          <div><span>Prochaine démo</span><b>${nextDemo ? esc(nextDemo.name) + ' · ' + esc(whenFmt(nextDemo.start_at)) : 'Aucune de prévue'}</b></div>
+          <div><span>À surveiller</span><b>${watch.length ? watch.length + ' compte' + (watch.length > 1 ? 's' : '') : 'Rien à signaler'}</b></div>
+        </div>
+        <div class="st-act">${bad ? '<button data-go="health" class="btn btn-gold">Voir la santé</button>' : ''}${nextDemo ? '<button data-go="demos" class="btn">Rendez-vous</button>' : ''}</div>
+      </div>`
+    v.innerHTML = status + `
       <div class="kpis">
         <div class="kpi gold"><b>${eur(sum('mrr'))}</b><span>MRR total</span></div>
         <div class="kpi"><b>${eur(sum('arr'))}</b><span>ARR total</span></div>
@@ -105,7 +120,7 @@ const render = {
       </div>
       <h3>Par plateforme</h3><div class="plats">${PLATFORMS.map(p => {
         const o = d[p.id] || {}
-        return `<div class="plat"><header><b>${esc(p.name)}</b>${openBtn(p.id)}</header>${o.error ? `<p class="err">${esc(o.error)}</p>` : `<dl>
+        return `<div class="plat"><header><b>${esc(p.name)}</b><span class="tag ${nko(p.id) ? 'bad' : 'ok'}">${nko(p.id) ? 'Problème' : 'OK'}</span>${openBtn(p.id)}</header>${o.error ? `<p class="err">${esc(o.error)}</p>` : `<dl>
           <dt>MRR</dt><dd>${eur(o.mrr)}</dd><dt>Abonnés payants</dt><dd>${esc(o.paying)}</dd>
           <dt>Accès offerts</dt><dd>${esc(o.gifted ?? 0)}</dd><dt>Paiements en échec</dt><dd>${esc(o.pastDue ?? 0)}</dd>
           <dt>Utilisateurs</dt><dd>${esc(o.users)}</dd><dt>Sans abonnement</dt><dd>${esc(o.noSub ?? 0)}</dd>
@@ -307,3 +322,32 @@ window.hq.on('reload', act.reload); window.hq.on('home', act.home); window.hq.on
 const refreshBadges = () => HQ.forEach(p => p.id !== current && load(p.id))
 show(current); refreshBadges(); setInterval(refreshBadges, 600000)
 setInterval(() => { forceView('health'); forceView('demos'); load('health'); load('demos') }, 300000)
+
+// ── Mise à jour de l'app ──────────────────────────
+const upd = $('upd')
+let updInfo = null
+function updPaint(msg) {
+  const u = updInfo || {}
+  const cur = 'Version ' + (u.current || '')
+  if (msg) upd.innerHTML = `<span class="v">${esc(cur)}</span><span class="m">${esc(msg)}</span>`
+  else if (u.available) upd.innerHTML = `<span class="v">${esc(cur)}</span><button class="btn btn-gold btn-sm" id="updGo">Mettre à jour vers ${esc(u.latest)}</button>`
+  else upd.innerHTML = `<span class="v">${esc(cur)}</span><span class="m">${u.error ? 'Vérification impossible' : u.none ? 'Aucune version publiée' : 'À jour'}</span><button class="lnk" id="updChk">Vérifier</button>`
+  if ($('updGo')) $('updGo').onclick = install
+  if ($('updChk')) $('updChk').onclick = () => checkUpdate(true)
+}
+async function checkUpdate(manual) {
+  updPaint('Vérification…')
+  updInfo = await window.hq.update.check()
+  updPaint()
+  if (updInfo.available) { if (!window._updAlerted) { window._updAlerted = true; window.hq.notify('⬆️ Ops HQ ' + updInfo.latest + ' disponible', 'Clic : ouvrir l’app, puis « Mettre à jour » en bas à gauche', '') } if (manual) toast('Version ' + updInfo.latest + ' disponible') }
+  else if (manual) toast(updInfo.error ? 'Vérification impossible : ' + updInfo.error : 'Ops HQ est à jour', !!updInfo.error)
+}
+async function install() {
+  if (!confirm('Installer Ops HQ ' + updInfo.latest + ' ? L’app va se fermer puis se rouvrir toute seule.' + (updInfo.notes ? '\n\n' + updInfo.notes : ''))) return
+  updPaint('Téléchargement…')
+  const r = await window.hq.update.install()
+  if (r && r.error) { updPaint(); toast(r.error, true) } else updPaint('Installation…')
+}
+window.hq.on('update-progress', n => updPaint('Téléchargement ' + n + ' %'))
+window.hq.on('update', () => checkUpdate(true))
+checkUpdate(false); setInterval(() => checkUpdate(false), 6 * 3600000)
