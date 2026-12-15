@@ -9,7 +9,8 @@ const HQ = [
   { id: 'health', name: 'Santé des plateformes', label: 'Santé' },
   { id: 'demos', name: 'Rendez-vous de démo', label: 'Rendez-vous' },
 ]
-const TABS = [...HQ, ...PLATFORMS]
+const SETTINGS = { id: 'settings', name: 'Réglages', label: 'Réglages' }
+const TABS = [...HQ, ...PLATFORMS, SETTINGS]
 const NAME = Object.fromEntries(PLATFORMS.map(p => [p.id, p.name]))
 const $ = id => document.getElementById(id)
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
@@ -25,15 +26,16 @@ const ICON = Object.fromEntries(Object.entries({
   demos: '<rect x="2" y="3" width="12" height="11" rx="1.5"/><path d="M2 7h12M5.5 1.5v3M10.5 1.5v3"/>',
   event: '<path d="M2 6V3h12v3a2 2 0 000 4v3H2v-3a2 2 0 000-4z"/>',
   venue: '<path d="M2 14V7l6-4 6 4v7M6 14V9h4v5"/>',
+  settings: '<circle cx="8" cy="8" r="2.2"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M12.6 3.4l-1.4 1.4M4.8 11.2l-1.4 1.4"/>',
   helm: '<circle cx="8" cy="8" r="2"/><circle cx="8" cy="8" r="6"/><path d="M8 2v4M8 10v4M2 8h4M10 8h4"/>',
 }).map(([k, d]) => [k, `<svg class="nav-icon" viewBox="0 0 16 16">${d}</svg>`]))
 const section = t => $('nav').appendChild(Object.assign(document.createElement('div'), { className: 'nav-sec', textContent: t }))
-function addTab(p, extra) {
+function addTab(p, extra, into) {
   const b = document.createElement('button')
-  b.className = 'tab'; b.dataset.id = p.id; b.title = p.name + ' (⌘' + (TABS.indexOf(p) + 1) + ')'
+  b.className = 'tab'; b.dataset.id = p.id; b.title = p.name + ' (⌘' + (p.id === 'settings' ? ',' : TABS.indexOf(p) + 1) + ')'
   b.innerHTML = ICON[p.id] + esc(p.label) + (extra || '')
   b.onclick = () => show(p.id)
-  $('nav').appendChild(b)
+  ;(into || $('nav')).appendChild(b)
 }
 
 section('Pilotage')
@@ -76,6 +78,11 @@ for (const p of PLATFORMS) {
   views[p.id] = v
 }
 
+{ // Réglages : en bas de la barre latérale
+  addTab(SETTINGS, '<span class="n" id="n-settings" hidden></span>', $('foot'))
+  const v = document.createElement('div'); v.className = 'hqv'; $('views').appendChild(v); views.settings = v
+}
+
 // ── Vues réunies ──────────────────────────────
 const badge = (id, n, bad) => { const el = $('n-' + id); el.hidden = !n; el.textContent = n; el.className = 'n' + (bad ? ' bad' : '') }
 const openBtn = id => `<button data-go="${id}">Ouvrir</button>`
@@ -102,6 +109,28 @@ async function data(v) {
 const forceView = v => { if (cache[v]) cache[v].t = 0 }
 const toast = (msg, bad) => { let t = $('toast'); if (!t) { t = Object.assign(document.createElement('div'), { id: 'toast' }); document.body.appendChild(t) } t.textContent = msg; t.className = 'show' + (bad ? ' bad' : ''); clearTimeout(t._h); t._h = setTimeout(() => t.className = '', 2800) }
 const render = {
+  async settings(v) {
+    let t = 'auto'
+    try { t = localStorage.getItem('bcp_theme') || 'auto' } catch (_) {}
+    const ct = (title, extra = '') => `<div class="ctitle">${title}<span class="ctitle-rule"></span>${extra}</div>`
+    v.innerHTML = `
+      <div class="card">${ct('Apparence')}
+        <div class="set-row"><div><b>Thème</b><small>Auto : clair en journée, sombre le soir. Même réglage que Bar Ops Event et Venue.</small></div>
+          <div class="theme-sw" id="themeSw"><button data-t="dark">Sombre</button><button data-t="auto">Auto</button><button data-t="light">Clair</button></div></div>
+      </div>
+      <div class="card">${ct('Mises à jour')}
+        <div class="upd" id="upd"></div>
+        <p class="hint">Ops HQ vérifie toute seule au démarrage puis toutes les 6 h, et t’envoie une alerte Mac quand une version est disponible. Au clic, l’app se télécharge, se remplace et se rouvre.</p>
+      </div>
+      <div class="card">${ct('Raccourcis')}
+        <div class="keys">
+          <span><kbd>⌘1</kbd>–<kbd>⌘3</kbd> Vue d’ensemble, Santé, Rendez-vous</span>
+          <span><kbd>⌘4</kbd>–<kbd>⌘6</kbd> Event, Venue, Helm</span>
+          <span><kbd>⌘R</kbd> Actualiser</span><span><kbd>⇧⌘H</kbd> Revenir au super admin</span><span><kbd>⌘[</kbd> Précédent</span><span><kbd>⌘,</kbd> Réglages</span>
+        </div>
+      </div>`
+    bindTheme(); updPaint()
+  },
   async overview(v) {
     const d = await data('overview')
     const ok = PLATFORMS.filter(p => d[p.id] && !d[p.id].error).map(p => d[p.id])
@@ -338,25 +367,29 @@ show(current); refreshBadges(); setInterval(refreshBadges, 600000)
 setInterval(() => { forceView('health'); forceView('demos'); load('health'); load('demos') }, 300000)
 
 // ── Mise à jour de l'app ──────────────────────────
-const upd = $('upd')
 let updInfo = null
 function updPaint(msg, pct) {
+  const upd = $('upd')
   const u = updInfo || {}
-  const head = `<div class="upd-row"><span class="v">Ops HQ <b>${esc(u.current || '')}</b></span>`
+  badge('settings', u.available ? '1' : '')
+  if (!upd) return
+  const head = `<div class="upd-row"><span class="v">Ops HQ <b>${esc(u.current || '…')}</b>${u.checked ? `<small>Dernière vérification : ${esc(new Date(u.checked).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }))}</small>` : ''}</span>`
   let st
   if (msg) st = `<span class="st load"><i></i>${esc(msg)}</span>`
   else if (u.available) st = `<span class="st new"><i></i>Nouvelle version</span>`
-  else if (u.error) st = `<button class="st bad" id="updChk" title="Réessayer"><i></i>Hors ligne</button>`
-  else st = `<button class="st ok" id="updChk" title="Vérifier maintenant"><i></i>À jour</button>`
+  else if (u.error) st = `<span class="st bad"><i></i>Vérification impossible</span>`
+  else st = `<span class="st ok"><i></i>À jour</span>`
   upd.innerHTML = head + st + '</div>'
     + (pct != null ? `<div class="bar-prog"><span style="width:${pct}%"></span></div>` : '')
-    + (!msg && u.available ? `<button class="btn btn-gold" id="updGo">Mettre à jour vers ${esc(u.latest)}</button>` : '')
+    + (!msg ? `<div class="upd-act">${u.available ? `<button class="btn btn-gold" id="updGo">Mettre à jour vers ${esc(u.latest)}</button>` : ''}<button class="btn" id="updChk">Vérifier maintenant</button></div>` : '')
+    + (u.available && u.notes ? `<p class="hint">${esc(u.notes)}</p>` : '')
   if ($('updGo')) $('updGo').onclick = install
   if ($('updChk')) $('updChk').onclick = () => checkUpdate(true)
 }
 async function checkUpdate(manual) {
   updPaint('Vérification…')
   updInfo = await window.hq.update.check()
+  updInfo.checked = Date.now()
   updPaint()
   if (updInfo.available) { if (!window._updAlerted) { window._updAlerted = true; window.hq.notify('⬆️ Ops HQ ' + updInfo.latest + ' disponible', 'Clic : ouvrir l’app, puis « Mettre à jour » en bas à gauche', '') } if (manual) toast('Version ' + updInfo.latest + ' disponible') }
   else if (manual) toast(updInfo.error ? 'Vérification impossible : ' + updInfo.error : 'Ops HQ est à jour', !!updInfo.error)
