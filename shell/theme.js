@@ -5,6 +5,7 @@ function applyTheme(t) {
   if (t === 'auto') { const n = new Date(), h = n.getHours(), m = n.getMonth(), dst = m > 2 && m < 10; r = h >= (dst ? 7 : 8) && h < (dst ? 20 : 18) ? 'light' : 'dark' }
   document.documentElement.setAttribute('data-theme', r)
   document.querySelectorAll('#themeSw button').forEach(b => b.classList.toggle('on', b.dataset.t === t))
+  window.dispatchEvent(new CustomEvent('hq-theme', { detail: t })) // shell.js le transmet aux onglets Event et Venue
 }
 let saved = 'auto'
 try { saved = localStorage.getItem('bcp_theme') || 'auto' } catch (_) {}

@@ -1,7 +1,7 @@
-/* Ops HQ — même charte que le super admin Bar Ops (Jost, or, cartes sans bordure, petites capitales espacées) */
-:root{--blue:#4d80e0;--bg:#080808;--surface:#0f0f0f;--surface2:#141414;--surface3:#1c1c1c;--border:#222;--border2:#2a2a2a;--text:#ede8e0;--text2:#a09890;--text3:#7d7770;--gold:#d9a637;--gold2:#eabc5c;--gold-bg:rgba(217,166,55,.12);--gold-border:rgba(217,166,55,.32);--green:#3fb37c;--green-bg:rgba(63,179,124,.14);--red:#d9564f;--red-bg:rgba(217,86,79,.14);--radius:5px;--radius-lg:8px;--font:'Jost',-apple-system,BlinkMacSystemFont,sans-serif}
+/* Ops HQ — palette Ops Suite (Event / Venue) : vert bouteille et or, en sombre comme en clair */
+:root{--blue:#4d80e0;--bg:#14261f;--surface:#18302a;--surface2:#1d3830;--surface3:#234237;--border:#29453a;--border2:#3a5a4c;--text:#f1ece2;--text2:#c3cbc4;--text3:#a2b0a6;--gold:#dcab3c;--gold2:#ebc062;--gold-bg:rgba(220,171,60,.15);--gold-border:rgba(220,171,60,.48);--green:#6cc49a;--green-bg:rgba(108,196,154,.14);--red:#e3806a;--red-bg:rgba(227,128,106,.14);--radius:5px;--radius-lg:8px;--font:'Jost',-apple-system,BlinkMacSystemFont,sans-serif}
 html{color-scheme:dark}html[data-theme="light"]{color-scheme:light}
-[data-theme="light"]{--bg:#f5f3ef;--surface:#fff;--surface2:#f0ede8;--surface3:#e8e4de;--border:#ddd9d2;--border2:#ccc8c0;--text:#1a1814;--text2:#6b6560;--text3:#7d756d;--gold:#a97f2e;--gold2:#c2953a;--gold-bg:rgba(169,127,46,.10);--gold-border:rgba(169,127,46,.28);--red:#c23a3a;--red-bg:rgba(194,58,58,.10);--green:#2f8a5e;--green-bg:rgba(47,138,94,.10)}
+[data-theme="light"]{--bg:#f1f2ed;--surface:#ffffff;--surface2:#eef0ea;--surface3:#e3e8e0;--border:#dde2da;--border2:#c3ccc1;--text:#14261f;--text2:#33473e;--text3:#56675d;--gold:#7d5f17;--gold2:#94721f;--gold-bg:rgba(125,95,23,.09);--gold-border:rgba(125,95,23,.32);--red:#a3402a;--red-bg:rgba(163,64,42,.09);--green:#1f7a52;--green-bg:rgba(31,122,82,.09)}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;overflow:hidden}
 body{display:flex;background:var(--bg);color:var(--text);font:300 15px var(--font);-webkit-font-smoothing:antialiased;user-select:none}
@@ -186,3 +186,4 @@ button.st{cursor:pointer;transition:.2s}button.st:hover{filter:brightness(1.15);
 .bar-prog{height:3px;border-radius:2px;background:var(--surface3);overflow:hidden}
 .bar-prog span{display:block;height:100%;background:var(--gold);transition:width .2s}
 .theme-sw button{padding:8px 0;font-size:10.5px}
+[data-theme="light"] .btn-gold,[data-theme="light"] .btn-gold:hover{color:#fff}
