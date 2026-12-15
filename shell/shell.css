@@ -230,3 +230,18 @@ button.go{padding:0!important;width:28px;justify-content:center}
 .pgrp table{border-radius:0}
 table.dense td.st1{width:120px}table.dense td.nm{width:30%}
 .pgrp table.dense{table-layout:fixed}
+
+/* ── Micro-animations (coupées avec « réduire les animations ») ── */
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes chg{0%{opacity:.15;transform:translateY(-5px);text-shadow:0 0 14px var(--gold)}60%{text-shadow:0 0 8px var(--gold-bg)}100%{opacity:1;transform:none;text-shadow:none}}
+.hqv.enter>.status,.hqv.enter>.hsum,.hqv.enter>.card,.hqv.enter>h3,.hqv.enter>table{animation:rise .32s ease-out both}
+.hqv.enter .kpi,.hqv.enter .plat,.hqv.enter .pgrp{animation:rise .38s ease-out both}
+.hqv.enter .kpi:nth-child(2),.hqv.enter .plat:nth-child(2),.hqv.enter .pgrp:nth-of-type(2){animation-delay:.05s}
+.hqv.enter .kpi:nth-child(3),.hqv.enter .plat:nth-child(3),.hqv.enter .pgrp:nth-of-type(3){animation-delay:.1s}
+.hqv.enter .kpi:nth-child(4){animation-delay:.15s}.hqv.enter .kpi:nth-child(5){animation-delay:.2s}.hqv.enter .kpi:nth-child(6){animation-delay:.25s}
+.chg{animation:chg .9s ease-out}
+.spark .ln{stroke-dasharray:400;stroke-dashoffset:0}
+.hqv.enter .spark .ln{animation:draw .9s ease-out both}
+@keyframes draw{from{stroke-dashoffset:400}to{stroke-dashoffset:0}}
+#pal:not([hidden]) .pal-box{animation:rise .16s ease-out}
+@media (prefers-reduced-motion:reduce){.hqv.enter>.status,.hqv.enter>.hsum,.hqv.enter>.card,.hqv.enter>h3,.hqv.enter>table,.hqv.enter .kpi,.hqv.enter .plat,.hqv.enter .pgrp,.chg,.hqv.enter .spark .ln,#pal .pal-box{animation:none!important}}

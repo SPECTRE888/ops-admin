@@ -344,6 +344,17 @@ const render = {
       horizon_days: Number($v('#sHor').value), meet_link: $v('#sMeet').value.trim() }, 'Réglages enregistrés')
   },
 }
+// Micro-animation : un chiffre ou un statut qui change d'un rafraîchissement à l'autre s'illumine brièvement
+const WATCH = '.kpi b,.hero b,.plat dd,.st-main > div > b,.hsum b,.pgrp .tag,.plat header .tag'
+for (const k of ['overview', 'health']) {
+  const f = render[k]
+  render[k] = async v => {
+    const prev = [...v.querySelectorAll(WATCH)].map(e => e.textContent)
+    await f(v)
+    const now = [...v.querySelectorAll(WATCH)]
+    if (prev.length && prev.length === now.length) now.forEach((e, i) => { if (e.textContent !== prev[i]) e.classList.add('chg') })
+  }
+}
 // Alerte Mac : une notification par nouveau problème, puis une quand tout est revenu au vert
 function alertHealth(issues) {
   let seen = []
@@ -408,6 +419,8 @@ function show(id) {
   try { localStorage.setItem('hq_tab', id) } catch (_) {}
   document.querySelectorAll('.tab[data-id]').forEach(t => t.classList.toggle('on', t.dataset.id === id))
   Object.entries(views).forEach(([k, v]) => v.classList.toggle('on', k === id))
+  const vv = views[id]; vv.classList.remove('enter'); void vv.offsetWidth; vv.classList.add('enter') // entrée en fondu à chaque changement d'onglet
+  clearTimeout(vv._enter); vv._enter = setTimeout(() => vv.classList.remove('enter'), 800)
   bar()
   if (render[id]) load(id)
 }
