@@ -355,7 +355,6 @@ const act = {
   back: () => { const v = wv(); if (v?.canGoBack()) v.goBack() },
   home: () => { const p = PLATFORMS.find(x => x.id === current); if (p && wv()) wv().loadURL(p.url) },
 }
-$('reload').onclick = act.reload; $('back').onclick = act.back; $('home').onclick = act.home
 window.hq.on('go', show)
 // Retour de la connexion Google faite dans le navigateur du Mac (lien opshq://helm#jetons)
 window.hq.on('helm-auth', hash => { show('helm'); views.helm.loadURL(PLATFORMS.find(p => p.id === 'helm').url + '?hq=1' + hash) })
