@@ -217,6 +217,7 @@ app.whenReady().then(() => {
       { label: 'Actualiser', accelerator: 'Cmd+R', click: send('reload') },
       { label: 'Revenir au super admin', accelerator: 'Cmd+Shift+H', click: send('home') },
       { label: 'Précédent', accelerator: 'Cmd+[', click: send('back') },
+      { label: 'Palette de commandes…', accelerator: 'Cmd+K', click: send('palette') },
       { type: 'separator' },
       { label: 'Envoyer une alerte de test', click: () => bg(() => notify('⚠️ Alerte de test', 'Rien de cassé : clic pour ouvrir Santé', 'health')) },
       { label: 'Simuler une démo', click: () => bg(() => win.webContents.send('fake-demo')) },
