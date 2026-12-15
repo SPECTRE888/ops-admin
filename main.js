@@ -19,7 +19,7 @@ let win
 function create() {
   win = new BrowserWindow({
     width: 1480, height: 960, minWidth: 900, minHeight: 600,
-    title: 'Ops HQ', backgroundColor: '#080808', titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 16, y: 16 },
+    title: 'Ops HQ', backgroundColor: '#14261f', titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 16, y: 16 },
     webPreferences: { preload: path.join(__dirname, 'shell', 'preload.js'), contextIsolation: true, nodeIntegration: false, webviewTag: true, sandbox: true },
   })
   win.loadFile(path.join(__dirname, 'shell', 'index.html'))

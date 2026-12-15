@@ -46,6 +46,19 @@ for (const p of HQ) {
 }
 section('Plateformes')
 
+// ── Thème transmis aux super admins Event et Venue : même palette vert bouteille et or que leurs apps,
+// et même réglage bcp_theme (via leur propre applyTheme). Helm garde son style.
+const THEMED = ['event', 'venue']
+const PALETTE = `html[data-theme]{--bg:#14261f;--surface:#18302a;--surface2:#1d3830;--surface3:#234237;--border:#29453a;--border2:#3a5a4c;--text:#f1ece2;--text2:#c3cbc4;--text3:#a2b0a6;--gold:#dcab3c;--gold2:#ebc062;--gold3:#f2d792;--gold-bg:rgba(220,171,60,.15);--gold-border:rgba(220,171,60,.48);--red:#e3806a;--red-bg:rgba(227,128,106,.14);--green:#6cc49a;--green-bg:rgba(108,196,154,.14);--on-accent:#14261f}
+html[data-theme="light"]{--bg:#f1f2ed;--surface:#ffffff;--surface2:#eef0ea;--surface3:#e3e8e0;--border:#dde2da;--border2:#c3ccc1;--text:#14261f;--text2:#33473e;--text3:#56675d;--gold:#7d5f17;--gold2:#94721f;--gold3:#5e470f;--gold-bg:rgba(125,95,23,.09);--gold-border:rgba(125,95,23,.32);--red:#a3402a;--red-bg:rgba(163,64,42,.09);--green:#1f7a52;--green-bg:rgba(31,122,82,.09);--on-accent:#ffffff}
+html[data-theme] body{background:var(--bg)}`
+const hqTheme = () => { try { return localStorage.getItem('bcp_theme') || 'auto' } catch (_) { return 'auto' } }
+function themeView(v) {
+  const t = hqTheme(), r = document.documentElement.getAttribute('data-theme') || 'dark'
+  try { v.executeJavaScript(`(()=>{try{if(typeof applyTheme==='function')applyTheme(${JSON.stringify(t)});else{localStorage.setItem('bcp_theme',${JSON.stringify(t)});document.documentElement.setAttribute('data-theme',${JSON.stringify(r)})}}catch(_){}})()`).catch(() => {}) } catch (_) {} // vue pas prête : dom-ready s'en charge
+}
+window.addEventListener('hq-theme', () => THEMED.forEach(id => views[id] && themeView(views[id])))
+
 for (const p of PLATFORMS) {
   addTab(p, `<span class="dot" id="dot-${p.id}"></span>`)
   const v = document.createElement('webview')
@@ -58,6 +71,7 @@ for (const p of PLATFORMS) {
   // Après une connexion Google, la plateforme renvoie vers son app : on revient au super admin
   v.addEventListener('did-navigate', e => { if (/\/app\.html/.test(e.url)) v.loadURL(p.url); else if (p.id === 'helm' && e.url.startsWith('https://spectre888.github.io/Helm-Ops/') && !e.url.startsWith(p.url)) v.loadURL(p.url + (new URL(e.url).hash || '')); else if (p.id === current) bar() })
   v.addEventListener('did-navigate-in-page', () => p.id === current && bar())
+  if (THEMED.includes(p.id)) v.addEventListener('dom-ready', () => { v.insertCSS(PALETTE).catch(() => {}); themeView(v) })
   $('views').appendChild(v)
   views[p.id] = v
 }
