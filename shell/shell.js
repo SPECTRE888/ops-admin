@@ -61,6 +61,18 @@ function themeView(v) {
 }
 window.addEventListener('hq-theme', () => THEMED.forEach(id => views[id] && themeView(views[id])))
 
+// Entrée « Démos » ajoutée à la barre latérale du super admin Event (copie du bouton Comptes, même style)
+const DEMOS_NAV = `(() => { try {
+  if (document.getElementById('hq-demos-nav')) return
+  const a = document.querySelector('.nav-item[data-tab="accounts"]'); if (!a) return
+  const b = a.cloneNode(true); b.id = 'hq-demos-nav'; b.removeAttribute('data-tab'); b.classList.remove('active')
+  b.querySelectorAll('[id]').forEach(e => e.removeAttribute('id')); b.querySelector('.nb')?.remove()
+  const svg = b.querySelector('svg'); if (svg) svg.innerHTML = '${ICON.demos.replace(/^<svg[^>]*>|<\/svg>$/g, '')}'
+  ;[...b.childNodes].forEach(n => { if (n.nodeType === 3 && n.textContent.trim()) n.textContent = 'Démos' })
+  b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); console.log('__hq_go__demos') }, true)
+  a.after(b)
+} catch (_) {} })()`
+
 for (const p of PLATFORMS) {
   addTab(p, `<span class="n bad" id="n-${p.id}" hidden></span><span class="dot" id="dot-${p.id}"></span>`)
   const v = document.createElement('webview')
@@ -74,6 +86,11 @@ for (const p of PLATFORMS) {
   v.addEventListener('did-navigate', e => { if (/\/app\.html/.test(e.url)) v.loadURL(p.url); else if (p.id === 'helm' && e.url.startsWith('https://spectre888.github.io/Helm-Ops/') && !e.url.startsWith(p.url)) v.loadURL(p.url + (new URL(e.url).hash || '')); else if (p.id === current) bar() })
   v.addEventListener('did-navigate-in-page', () => p.id === current && bar())
   if (THEMED.includes(p.id)) v.addEventListener('dom-ready', () => { v.insertCSS(PALETTE).catch(() => {}); themeView(v) })
+  if (p.id === 'event') { // Event partage le calendrier de démos de Venue : entrée « Démos » sous Comptes, qui ouvre Rendez-vous
+    const inject = () => v.executeJavaScript(DEMOS_NAV).catch(() => {})
+    v.addEventListener('dom-ready', inject); v.addEventListener('did-navigate-in-page', inject)
+    v.addEventListener('console-message', e => { if (e.message === '__hq_go__demos') show('demos') })
+  }
   $('views').appendChild(v)
   views[p.id] = v
 }
