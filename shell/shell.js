@@ -326,12 +326,17 @@ setInterval(() => { forceView('health'); forceView('demos'); load('health'); loa
 // ── Mise à jour de l'app ──────────────────────────
 const upd = $('upd')
 let updInfo = null
-function updPaint(msg) {
+function updPaint(msg, pct) {
   const u = updInfo || {}
-  const cur = 'Version ' + (u.current || '')
-  if (msg) upd.innerHTML = `<span class="v">${esc(cur)}</span><span class="m">${esc(msg)}</span>`
-  else if (u.available) upd.innerHTML = `<span class="v">${esc(cur)}</span><button class="btn btn-gold btn-sm" id="updGo">Mettre à jour vers ${esc(u.latest)}</button>`
-  else upd.innerHTML = `<span class="v">${esc(cur)}</span><span class="m">${u.error ? 'Vérification impossible' : u.none ? 'Aucune version publiée' : 'À jour'}</span><button class="lnk" id="updChk">Vérifier</button>`
+  const head = `<div class="upd-row"><span class="v">Ops HQ <b>${esc(u.current || '')}</b></span>`
+  let st
+  if (msg) st = `<span class="st load"><i></i>${esc(msg)}</span>`
+  else if (u.available) st = `<span class="st new"><i></i>Nouvelle version</span>`
+  else if (u.error) st = `<button class="st bad" id="updChk" title="Réessayer"><i></i>Hors ligne</button>`
+  else st = `<button class="st ok" id="updChk" title="Vérifier maintenant"><i></i>À jour</button>`
+  upd.innerHTML = head + st + '</div>'
+    + (pct != null ? `<div class="bar-prog"><span style="width:${pct}%"></span></div>` : '')
+    + (!msg && u.available ? `<button class="btn btn-gold" id="updGo">Mettre à jour vers ${esc(u.latest)}</button>` : '')
   if ($('updGo')) $('updGo').onclick = install
   if ($('updChk')) $('updChk').onclick = () => checkUpdate(true)
 }
@@ -348,6 +353,6 @@ async function install() {
   const r = await window.hq.update.install()
   if (r && r.error) { updPaint(); toast(r.error, true) } else updPaint('Installation…')
 }
-window.hq.on('update-progress', n => updPaint('Téléchargement ' + n + ' %'))
+window.hq.on('update-progress', n => updPaint('Téléchargement ' + n + ' %', n))
 window.hq.on('update', () => checkUpdate(true))
 checkUpdate(false); setInterval(() => checkUpdate(false), 6 * 3600000)
